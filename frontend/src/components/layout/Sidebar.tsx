@@ -31,7 +31,7 @@ const navigationItems = [
 
 function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white md:block">
+    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-slate-200 bg-white">
       <div className="flex h-20 items-center border-b border-slate-200 px-6">
         <div>
           <h1 className="text-xl font-bold text-slate-900">SchoolFix</h1>

@@ -24,16 +24,4 @@ export const sampleRequests: FacilityRequest[] = [
     status: "Awaiting Review",
     priority: "Emergency",
   },
-  {
-    id: 1044,
-    title: "Replace hallway light",
-    description:
-      "One ceiling light near the west stairwell is flickering and occasionally turns off.",
-    location: "Second Floor Hallway",
-    reportedBy: "Mr. Davis",
-    reportedAt: "July 20, 2026 at 2:30 PM",
-    status: "Approved",
-    priority: "Medium",
-    assignedTo: "Aaron Noelke",
-  },
 ];
