@@ -1,7 +1,8 @@
 export type RequestStatus =
   | "Awaiting Review"
-  | "Approved"
+  | "Open"
   | "In Progress"
+  | "Waiting on Parts"
   | "Completed";
 
 export type RequestPriority = "Low" | "Medium" | "High" | "Emergency";

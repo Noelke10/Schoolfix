@@ -1,7 +1,9 @@
 import RequestCard from "../components/requests/RequestCard";
-import { sampleRequests } from "../data/requests";
+import { useRequests } from "../hooks/useRequests";
 
 function MyRequests() {
+  const { requests } = useRequests();
+
   return (
     <main className="p-8">
       <section className="mx-auto max-w-5xl">
@@ -12,7 +14,7 @@ function MyRequests() {
         </p>
 
         <div className="mt-6 grid gap-4">
-          {sampleRequests.map((request) => (
+          {requests.map((request) => (
             <RequestCard key={request.id} request={request} />
           ))}
         </div>

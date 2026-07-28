@@ -1,12 +1,11 @@
 import { Link, useParams } from "react-router-dom";
-import { sampleRequests } from "../data/requests";
+import { useRequests } from "../hooks/useRequests";
 
 export default function RequestDetails() {
   const { requestId } = useParams();
+  const { requests } = useRequests();
 
-  const request = sampleRequests.find(
-    (request) => request.id === Number(requestId),
-  );
+  const request = requests.find((request) => request.id === Number(requestId));
 
   if (!request) {
     return (
@@ -77,10 +76,7 @@ export default function RequestDetails() {
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-semibold text-slate-900">Description</h2>
 
-        <p className="mt-4 text-slate-700">
-          This is where the full request description will appear once we connect
-          the application to the backend.
-        </p>
+        <p className="mt-4 text-slate-700">{request.description}</p>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
