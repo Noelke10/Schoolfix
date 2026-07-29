@@ -1,18 +1,21 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 
-import "./index.css";
 import App from "./App";
+import "./index.css";
 
-import { RequestProvider } from "./contexts/RequestProvider";
 import AuthProvider from "./contexts/AuthProvider";
+import { RequestProvider } from "./contexts/RequestProvider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider>
-      <RequestProvider>
-        <App />
-      </RequestProvider>
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <RequestProvider>
+          <App />
+        </RequestProvider>
+      </AuthProvider>
+    </BrowserRouter>
   </StrictMode>,
 );
