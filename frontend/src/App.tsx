@@ -1,29 +1,97 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Layout from "./layouts/Layout";
+
 import Dashboard from "./pages/Dashboard";
 import MyRequests from "./pages/MyRequests";
 import ReportIssue from "./pages/ReportIssue";
-import TechnicianDashboard from "./pages/TechnicianDashboard";
 import RequestDetails from "./pages/RequestDetails";
+import TechnicianDashboard from "./pages/TechnicianDashboard";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
 
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/report-issue" element={<ReportIssue />} />
-          <Route path="/my-requests" element={<MyRequests />} />
-          <Route path="/technician" element={<TechnicianDashboard />} />
-          <Route path="/requests/:requestId" element={<RequestDetails />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Teacher",
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+        <Route
+          path="/report-issue"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Teacher", "Facilities Director", "Administrator"]}
+            >
+              <ReportIssue />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/my-requests"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Teacher",
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <MyRequests />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/requests/:requestId"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Teacher",
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <RequestDetails />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/technician"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <TechnicianDashboard />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   );
 }
 

@@ -11,14 +11,18 @@ function Dashboard() {
       reportedBy: "Mrs. Smith",
       status: "Awaiting Review",
       priority: "High",
+      description: "Projector is not displaying image.",
+      reportedAt: "Today at 10:15 AM",
     },
     {
       id: 2,
       title: "Tables needed for youth night",
       location: "Parish Hall",
       reportedBy: "Youth Ministry",
-      status: "Approved",
+      status: "Open",
       priority: "Medium",
+      description: "Air conditioning is not cooling the classroom.",
+      reportedAt: "Today at 8:15 AM",
     },
   ];
 
