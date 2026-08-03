@@ -2,62 +2,20 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Layout from "./layouts/Layout";
+
+import AddAsset from "./pages/AddAsset";
+import AssetDetails from "./pages/AssetDetails";
 import Assets from "./pages/Assets";
 import Dashboard from "./pages/Dashboard";
 import MyRequests from "./pages/MyRequests";
 import ReportIssue from "./pages/ReportIssue";
 import RequestDetails from "./pages/RequestDetails";
 import TechnicianDashboard from "./pages/TechnicianDashboard";
-import AddAsset from "./pages/AddAsset";
-import AssetDetails from "./pages/AssetDetails";
 
 function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route
-          path="/assets"
-          element={
-            <ProtectedRoute
-              allowedRoles={[
-                "Technician",
-                "Facilities Director",
-                "Administrator",
-              ]}
-            >
-              <Assets />
-              <Route
-                path="/assets/new"
-                element={
-                  <ProtectedRoute
-                    allowedRoles={[
-                      "Technician",
-                      "Facilities Director",
-                      "Administrator",
-                    ]}
-                  >
-                    <AddAsset />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/assets/:assetId"
-                element={
-                  <ProtectedRoute
-                    allowedRoles={[
-                      "Technician",
-                      "Facilities Director",
-                      "Administrator",
-                    ]}
-                  >
-                    <AssetDetails />
-                  </ProtectedRoute>
-                }
-              />
-            </ProtectedRoute>
-          }
-        />
         <Route index element={<Navigate to="/dashboard" replace />} />
 
         <Route
@@ -130,6 +88,51 @@ function App() {
               ]}
             >
               <TechnicianDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/assets"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <Assets />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/assets/new"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <AddAsset />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/assets/:assetId"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <AssetDetails />
             </ProtectedRoute>
           }
         />
