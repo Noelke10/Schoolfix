@@ -8,6 +8,7 @@ import "./index.css";
 import AuthProvider from "./contexts/AuthProvider";
 import { AssetProvider } from "./contexts/AssetProvider";
 import { RequestProvider } from "./contexts/RequestProvider";
+import { PMProvider } from "./contexts/PMProvider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -15,7 +16,9 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <RequestProvider>
           <AssetProvider>
-            <App />
+            <PMProvider>
+              <App />
+            </PMProvider>
           </AssetProvider>
         </RequestProvider>
       </AuthProvider>
