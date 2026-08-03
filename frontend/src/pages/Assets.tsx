@@ -10,6 +10,7 @@ import {
 
 import { useAssets } from "../hooks/useAssets";
 import type { AssetCategory, AssetStatus } from "../types/asset";
+import { Link } from "react-router-dom";
 
 const statusOptions: Array<AssetStatus | "All"> = [
   "All",
@@ -106,13 +107,13 @@ function Assets() {
             </p>
           </div>
 
-          <button
-            type="button"
+          <Link
+            to="/assets/new"
             className="inline-flex w-fit items-center gap-2 rounded-lg bg-blue-700 px-4 py-3 font-medium text-white hover:bg-blue-800"
           >
             <Plus size={19} />
             Add Asset
-          </button>
+          </Link>
         </header>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -310,12 +311,12 @@ function Assets() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="mt-5 w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  <Link
+                    to={`/assets/${asset.id}`}
+                    className="mt-5 block w-full rounded-lg border border-slate-300 px-4 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
                   >
                     View Asset
-                  </button>
+                  </Link>
                 </article>
               ))}
             </div>

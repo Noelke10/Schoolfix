@@ -8,6 +8,8 @@ import MyRequests from "./pages/MyRequests";
 import ReportIssue from "./pages/ReportIssue";
 import RequestDetails from "./pages/RequestDetails";
 import TechnicianDashboard from "./pages/TechnicianDashboard";
+import AddAsset from "./pages/AddAsset";
+import AssetDetails from "./pages/AssetDetails";
 
 function App() {
   return (
@@ -24,6 +26,35 @@ function App() {
               ]}
             >
               <Assets />
+              <Route
+                path="/assets/new"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      "Technician",
+                      "Facilities Director",
+                      "Administrator",
+                    ]}
+                  >
+                    <AddAsset />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/assets/:assetId"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      "Technician",
+                      "Facilities Director",
+                      "Administrator",
+                    ]}
+                  >
+                    <AssetDetails />
+                  </ProtectedRoute>
+                }
+              />
             </ProtectedRoute>
           }
         />
