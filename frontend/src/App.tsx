@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Layout from "./layouts/Layout";
-
+import Assets from "./pages/Assets";
 import Dashboard from "./pages/Dashboard";
 import MyRequests from "./pages/MyRequests";
 import ReportIssue from "./pages/ReportIssue";
@@ -13,6 +13,20 @@ function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
+        <Route
+          path="/assets"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <Assets />
+            </ProtectedRoute>
+          }
+        />
         <Route index element={<Navigate to="/dashboard" replace />} />
 
         <Route

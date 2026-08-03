@@ -1,4 +1,5 @@
 import {
+  Boxes,
   ClipboardList,
   LayoutDashboard,
   PlusCircle,
@@ -57,9 +58,15 @@ const navigationItems: NavigationItem[] = [
     icon: Wrench,
     allowedRoles: ["Technician", "Facilities Director", "Administrator"],
   },
+  {
+    label: "Assets",
+    path: "/assets",
+    icon: Boxes,
+    allowedRoles: ["Technician", "Facilities Director", "Administrator"],
+  },
 ];
 
-function Sidebar({ isOpen = false, onClose = () => {} }: SidebarProps) {
+function Sidebar({ isOpen = false, onClose = () => undefined }: SidebarProps) {
   const { currentUser } = useAuth();
 
   const visibleNavigationItems = currentUser
@@ -70,7 +77,6 @@ function Sidebar({ isOpen = false, onClose = () => {} }: SidebarProps) {
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isOpen && (
         <button
           type="button"
@@ -82,12 +88,11 @@ function Sidebar({ isOpen = false, onClose = () => {} }: SidebarProps) {
 
       <aside
         className={[
-          "fixed top-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300",
-          "lg:translate-x-0 lg:z-40",
+          "fixed left-0 top-0 z-50 flex h-screen w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300",
+          "lg:z-40 lg:translate-x-0",
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         ].join(" ")}
       >
-        {/* Header */}
         <div className="flex h-20 items-center justify-between border-b border-slate-200 px-6">
           <div>
             <h1 className="text-xl font-bold text-slate-900">SchoolFix</h1>
@@ -98,14 +103,14 @@ function Sidebar({ isOpen = false, onClose = () => {} }: SidebarProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"
+            aria-label="Close navigation"
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-2 p-4">
+        <nav className="flex-1 space-y-2 overflow-y-auto p-4">
           {visibleNavigationItems.map((item) => {
             const Icon = item.icon;
 
@@ -130,7 +135,6 @@ function Sidebar({ isOpen = false, onClose = () => {} }: SidebarProps) {
           })}
         </nav>
 
-        {/* User */}
         {currentUser && (
           <div className="border-t border-slate-200 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
