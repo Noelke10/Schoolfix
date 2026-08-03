@@ -6,6 +6,7 @@ import App from "./App";
 import "./index.css";
 
 import AuthProvider from "./contexts/AuthProvider";
+import { AssetProvider } from "./contexts/AssetProvider";
 import { RequestProvider } from "./contexts/RequestProvider";
 
 createRoot(document.getElementById("root")!).render(
@@ -13,7 +14,9 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <AuthProvider>
         <RequestProvider>
-          <App />
+          <AssetProvider>
+            <App />
+          </AssetProvider>
         </RequestProvider>
       </AuthProvider>
     </BrowserRouter>
