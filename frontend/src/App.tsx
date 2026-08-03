@@ -11,6 +11,9 @@ import MyRequests from "./pages/MyRequests";
 import ReportIssue from "./pages/ReportIssue";
 import RequestDetails from "./pages/RequestDetails";
 import TechnicianDashboard from "./pages/TechnicianDashboard";
+import AddPMPlan from "./pages/AddPMPlan";
+import PMDetails from "./pages/PMDetails";
+import PreventiveMaintenance from "./pages/PreventiveMaintenance";
 
 function App() {
   return (
@@ -91,7 +94,50 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/preventive-maintenance"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <PreventiveMaintenance />
+            </ProtectedRoute>
+          }
+        />
 
+        <Route
+          path="/preventive-maintenance/new"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <AddPMPlan />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/preventive-maintenance/:planId"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <PMDetails />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/assets"
           element={

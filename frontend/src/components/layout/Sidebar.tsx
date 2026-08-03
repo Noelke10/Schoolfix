@@ -5,6 +5,7 @@ import {
   PlusCircle,
   Wrench,
   X,
+  CalendarClock,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -62,6 +63,12 @@ const navigationItems: NavigationItem[] = [
     label: "Assets",
     path: "/assets",
     icon: Boxes,
+    allowedRoles: ["Technician", "Facilities Director", "Administrator"],
+  },
+  {
+    label: "Preventive Maintenance",
+    path: "/preventive-maintenance",
+    icon: CalendarClock,
     allowedRoles: ["Technician", "Facilities Director", "Administrator"],
   },
 ];
