@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAssets } from "../hooks/useAssets";
 import type { AssetStatus } from "../types/asset";
+import AssetQRCode from "../components/assets/AssetQRCode";
 
 function getStatusClasses(status: AssetStatus) {
   switch (status) {
@@ -247,6 +248,35 @@ function AssetDetails() {
               {asset.notes || "No notes have been entered."}
             </p>
           </article>
+          <section className="mt-6 grid gap-6 lg:grid-cols-2">
+            <AssetQRCode
+              assetId={asset.id}
+              assetTag={asset.assetTag}
+              assetName={asset.name}
+            />
+
+            <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">
+                QR Workflow
+              </h2>
+
+              <div className="mt-5 space-y-4 text-sm text-slate-600">
+                <p>
+                  Place the printed QR label directly on or near the equipment.
+                </p>
+
+                <p>
+                  Technicians can scan it with a phone to open the asset, review
+                  details, and access preventive-maintenance plans.
+                </p>
+
+                <p>
+                  Once work orders are connected to assets, the same QR page
+                  will also show open repairs and full maintenance history.
+                </p>
+              </div>
+            </article>
+          </section>
         </section>
       </section>
     </main>
