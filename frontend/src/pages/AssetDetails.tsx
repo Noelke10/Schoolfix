@@ -1,17 +1,24 @@
 import {
+  AlertTriangle,
   ArrowLeft,
   Building2,
   Calendar,
+  ClipboardList,
+  History,
   MapPin,
   Pencil,
+  PlusCircle,
+  QrCode,
   Trash2,
   Wrench,
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { useAssets } from "../hooks/useAssets";
-import type { AssetStatus } from "../types/asset";
 import AssetQRCode from "../components/assets/AssetQRCode";
+import { useAssets } from "../hooks/useAssets";
+import { usePM } from "../hooks/usePM";
+import type { AssetStatus } from "../types/asset";
+import { getPMDateStatus } from "../utils/pmDates";
 
 function getStatusClasses(status: AssetStatus) {
   switch (status) {
@@ -26,10 +33,35 @@ function getStatusClasses(status: AssetStatus) {
   }
 }
 
+function getPMStatusClasses(status: "Upcoming" | "Due" | "Overdue") {
+  switch (status) {
+    case "Upcoming":
+      return "bg-blue-100 text-blue-700";
+    case "Due":
+      return "bg-amber-100 text-amber-700";
+    case "Overdue":
+      return "bg-red-100 text-red-700";
+  }
+}
+
+function formatDate(date?: string) {
+  if (!date) {
+    return "Not entered";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(`${date}T12:00:00`));
+}
+
 function AssetDetails() {
   const navigate = useNavigate();
   const { assetId } = useParams();
+
   const { getAssetById, deleteAsset } = useAssets();
+  const { getPlansByAssetId, completionRecords } = usePM();
 
   const asset = assetId ? getAssetById(assetId) : undefined;
 
@@ -39,7 +71,7 @@ function AssetDetails() {
         <section className="mx-auto max-w-5xl">
           <Link
             to="/assets"
-            className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+            className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
           >
             <ArrowLeft size={18} />
             Back to assets
@@ -59,13 +91,15 @@ function AssetDetails() {
     );
   }
 
-  if (!asset) {
-    return (
-      <main className="min-h-screen bg-slate-100">
-        {/* asset not found content */}
-      </main>
+  const assetPlans = getPlansByAssetId(asset.id);
+  const activePlans = assetPlans.filter((plan) => plan.isActive);
+
+  const assetCompletionRecords = completionRecords
+    .filter((record) => record.assetId === asset.id)
+    .sort(
+      (a, b) =>
+        new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
     );
-  }
 
   const assetIdToDelete = asset.id;
   const assetName = asset.name;
@@ -82,6 +116,7 @@ function AssetDetails() {
     deleteAsset(assetIdToDelete);
     navigate("/assets");
   }
+
   return (
     <main className="min-h-screen bg-slate-100">
       <section className="mx-auto max-w-6xl">
@@ -135,6 +170,106 @@ function AssetDetails() {
           </div>
         </header>
 
+        <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Link
+            to={`/report-issue?assetId=${asset.id}`}
+            className="inline-flex min-h-24 items-center gap-4 rounded-xl bg-blue-700 p-5 text-white shadow-sm transition hover:bg-blue-800"
+          >
+            <div className="rounded-lg bg-white/15 p-3">
+              <PlusCircle size={24} />
+            </div>
+
+            <div>
+              <p className="font-semibold">Report Issue</p>
+              <p className="mt-1 text-sm text-blue-100">
+                Create a request for this asset
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to={
+              activePlans[0]
+                ? `/preventive-maintenance/${activePlans[0].id}`
+                : `/preventive-maintenance/new?assetId=${asset.id}`
+            }
+            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+          >
+            <div className="rounded-lg bg-blue-100 p-3 text-blue-700">
+              <Wrench size={24} />
+            </div>
+
+            <div>
+              <p className="font-semibold text-slate-900">
+                {activePlans.length > 0 ? "Start PM" : "Create PM"}
+              </p>
+
+              <p className="mt-1 text-sm text-slate-500">
+                {activePlans.length > 0
+                  ? `${activePlans.length} active plan${
+                      activePlans.length === 1 ? "" : "s"
+                    }`
+                  : "Add a maintenance plan"}
+              </p>
+            </div>
+          </Link>
+
+          <a
+            href="#maintenance-history"
+            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+          >
+            <div className="rounded-lg bg-slate-100 p-3 text-slate-700">
+              <History size={24} />
+            </div>
+
+            <div>
+              <p className="font-semibold text-slate-900">View History</p>
+
+              <p className="mt-1 text-sm text-slate-500">
+                {assetCompletionRecords.length} PM completion
+                {assetCompletionRecords.length === 1 ? "" : "s"}
+              </p>
+            </div>
+          </a>
+
+          <a
+            href="#asset-qr-code"
+            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+          >
+            <div className="rounded-lg bg-slate-100 p-3 text-slate-700">
+              <QrCode size={24} />
+            </div>
+
+            <div>
+              <p className="font-semibold text-slate-900">Print QR Label</p>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Download or print the asset label
+              </p>
+            </div>
+          </a>
+        </section>
+
+        {asset.status !== "Operational" && (
+          <section className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <AlertTriangle
+              size={21}
+              className="mt-0.5 shrink-0 text-amber-700"
+            />
+
+            <div>
+              <p className="font-semibold text-amber-900">
+                This asset requires attention
+              </p>
+
+              <p className="mt-1 text-sm text-amber-800">
+                Current status: {asset.status}. Review open requests and
+                preventive-maintenance needs.
+              </p>
+            </div>
+          </section>
+        )}
+
         <section className="mt-8 grid gap-6 lg:grid-cols-3">
           <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
             <h2 className="text-lg font-semibold text-slate-900">
@@ -177,7 +312,11 @@ function AssetDetails() {
 
             <div className="mt-5 space-y-4">
               <div className="flex gap-3">
-                <Building2 size={19} className="mt-0.5 text-slate-400" />
+                <Building2
+                  size={19}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+
                 <div>
                   <p className="text-sm text-slate-500">Campus</p>
                   <p className="font-medium text-slate-900">{asset.campus}</p>
@@ -185,7 +324,11 @@ function AssetDetails() {
               </div>
 
               <div className="flex gap-3">
-                <Building2 size={19} className="mt-0.5 text-slate-400" />
+                <Building2
+                  size={19}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+
                 <div>
                   <p className="text-sm text-slate-500">Building</p>
                   <p className="font-medium text-slate-900">{asset.building}</p>
@@ -193,7 +336,8 @@ function AssetDetails() {
               </div>
 
               <div className="flex gap-3">
-                <MapPin size={19} className="mt-0.5 text-slate-400" />
+                <MapPin size={19} className="mt-0.5 shrink-0 text-slate-400" />
+
                 <div>
                   <p className="text-sm text-slate-500">Room or area</p>
                   <p className="font-medium text-slate-900">
@@ -203,11 +347,15 @@ function AssetDetails() {
               </div>
 
               <div className="flex gap-3">
-                <Calendar size={19} className="mt-0.5 text-slate-400" />
+                <Calendar
+                  size={19}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+
                 <div>
                   <p className="text-sm text-slate-500">Installed</p>
                   <p className="font-medium text-slate-900">
-                    {asset.installDate || "Not entered"}
+                    {formatDate(asset.installDate)}
                   </p>
                 </div>
               </div>
@@ -217,28 +365,83 @@ function AssetDetails() {
 
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
           <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-              <Wrench className="text-blue-700" size={21} />
-              <h2 className="text-lg font-semibold text-slate-900">
-                Preventive maintenance
-              </h2>
-            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Wrench className="text-blue-700" size={21} />
 
-            <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
-              <p className="font-medium text-slate-900">No PM plans assigned</p>
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Preventive maintenance
+                  </h2>
 
-              <p className="mt-2 text-sm text-slate-500">
-                PM plans for this asset will appear here.
-              </p>
+                  <p className="text-sm text-slate-500">
+                    {activePlans.length} active plan
+                    {activePlans.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
 
-              <button
-                type="button"
-                disabled
-                className="mt-4 rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-500"
+              <Link
+                to={`/preventive-maintenance/new?assetId=${asset.id}`}
+                className="text-sm font-medium text-blue-700 hover:text-blue-800"
               >
-                Create PM soon
-              </button>
+                Add plan
+              </Link>
             </div>
+
+            {activePlans.length === 0 ? (
+              <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                <p className="font-medium text-slate-900">
+                  No PM plans assigned
+                </p>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Create a recurring plan for inspections or service.
+                </p>
+
+                <Link
+                  to={`/preventive-maintenance/new?assetId=${asset.id}`}
+                  className="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+                >
+                  Create PM Plan
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-3">
+                {activePlans.map((plan) => {
+                  const dateStatus = getPMDateStatus(plan.nextDueDate);
+
+                  return (
+                    <Link
+                      key={plan.id}
+                      to={`/preventive-maintenance/${plan.id}`}
+                      className="block rounded-lg border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-slate-50"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-slate-900">
+                            {plan.title}
+                          </p>
+
+                          <p className="mt-1 text-sm text-slate-500">
+                            {plan.frequency} · Due{" "}
+                            {formatDate(plan.nextDueDate)}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${getPMStatusClasses(
+                            dateStatus,
+                          )}`}
+                        >
+                          {dateStatus}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </article>
 
           <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -248,35 +451,104 @@ function AssetDetails() {
               {asset.notes || "No notes have been entered."}
             </p>
           </article>
-          <section className="mt-6 grid gap-6 lg:grid-cols-2">
-            <AssetQRCode
-              assetId={asset.id}
-              assetTag={asset.assetTag}
-              assetName={asset.name}
-            />
+        </section>
 
-            <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section
+          id="maintenance-history"
+          className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <ClipboardList className="text-blue-700" size={21} />
+
+            <div>
               <h2 className="text-lg font-semibold text-slate-900">
-                QR Workflow
+                Maintenance history
               </h2>
 
-              <div className="mt-5 space-y-4 text-sm text-slate-600">
-                <p>
-                  Place the printed QR label directly on or near the equipment.
-                </p>
+              <p className="text-sm text-slate-500">
+                Completed preventive-maintenance records for this asset.
+              </p>
+            </div>
+          </div>
 
-                <p>
-                  Technicians can scan it with a phone to open the asset, review
-                  details, and access preventive-maintenance plans.
-                </p>
+          {assetCompletionRecords.length === 0 ? (
+            <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
+              <p className="font-medium text-slate-900">
+                No maintenance history yet
+              </p>
 
-                <p>
-                  Once work orders are connected to assets, the same QR page
-                  will also show open repairs and full maintenance history.
-                </p>
-              </div>
-            </article>
-          </section>
+              <p className="mt-2 text-sm text-slate-500">
+                Completed PM records will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-4">
+              {assetCompletionRecords.map((record) => {
+                const plan = assetPlans.find(
+                  (item) => item.id === record.planId,
+                );
+
+                return (
+                  <article
+                    key={record.id}
+                    className="rounded-lg border border-slate-200 p-4"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="font-semibold text-slate-900">
+                          {plan?.title || "Preventive maintenance"}
+                        </p>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                          Completed by {record.completedBy}
+                        </p>
+                      </div>
+
+                      <p className="text-sm font-medium text-slate-600">
+                        {new Date(record.completedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    {record.notes && (
+                      <p className="mt-3 text-sm leading-6 text-slate-700">
+                        {record.notes}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section id="asset-qr-code" className="mt-6 grid gap-6 lg:grid-cols-2">
+          <AssetQRCode
+            assetId={asset.id}
+            assetTag={asset.assetTag}
+            assetName={asset.name}
+          />
+
+          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">
+              QR workflow
+            </h2>
+
+            <div className="mt-5 space-y-4 text-sm leading-6 text-slate-600">
+              <p>
+                Place the printed QR label directly on or near the equipment.
+              </p>
+
+              <p>
+                Technicians can scan it with a phone to open the asset, review
+                details, and access preventive-maintenance plans.
+              </p>
+
+              <p>
+                The action cards at the top are designed for quick mobile use
+                after scanning the label.
+              </p>
+            </div>
+          </article>
         </section>
       </section>
     </main>

@@ -18,3 +18,15 @@ export interface FacilityRequest {
   priority: RequestPriority;
   assignedTo?: string;
 }
+export interface FacilityRequest {
+  id: number;
+  title: string;
+  description: string;
+  location: string;
+  reportedBy: string;
+  reportedAt: string;
+  status: RequestStatus;
+  priority: RequestPriority;
+  assignedTo?: string;
+  assetId?: string;
+}
