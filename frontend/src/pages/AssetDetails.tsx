@@ -1,9 +1,10 @@
 import {
-  AlertTriangle,
   ArrowLeft,
   Building2,
   Calendar,
+  CheckCircle2,
   ClipboardList,
+  Clock3,
   History,
   MapPin,
   Pencil,
@@ -17,6 +18,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import AssetQRCode from "../components/assets/AssetQRCode";
 import { useAssets } from "../hooks/useAssets";
 import { usePM } from "../hooks/usePM";
+import { useWorkOrders } from "../hooks/useWorkOrders";
 import type { AssetStatus } from "../types/asset";
 import { getPMDateStatus } from "../utils/pmDates";
 
@@ -53,7 +55,7 @@ function formatDate(date?: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(`${date}T12:00:00`));
+  }).format(new Date(date));
 }
 
 function AssetDetails() {
@@ -61,48 +63,81 @@ function AssetDetails() {
   const { assetId } = useParams();
 
   const { getAssetById, deleteAsset } = useAssets();
+
   const { getPlansByAssetId, completionRecords } = usePM();
+
+  const { workOrders } = useWorkOrders();
 
   const asset = assetId ? getAssetById(assetId) : undefined;
 
   if (!asset) {
     return (
-      <main className="min-h-screen bg-slate-100">
-        <section className="mx-auto max-w-5xl">
-          <Link
-            to="/assets"
-            className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
-          >
-            <ArrowLeft size={18} />
-            Back to assets
-          </Link>
+      <main className="mx-auto max-w-5xl">
+        <Link
+          to="/assets"
+          className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+        >
+          <ArrowLeft size={18} />
+          Back to assets
+        </Link>
 
-          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-            <h1 className="text-2xl font-bold text-slate-900">
-              Asset not found
-            </h1>
-
-            <p className="mt-2 text-slate-600">
-              This asset may have been removed or the URL is invalid.
-            </p>
-          </div>
-        </section>
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h1 className="text-2xl font-bold text-slate-900">Asset not found</h1>
+        </div>
       </main>
     );
   }
 
+  const assetIdToDelete = asset.id;
+  const assetName = asset.name;
+
   const assetPlans = getPlansByAssetId(asset.id);
+
   const activePlans = assetPlans.filter((plan) => plan.isActive);
 
-  const assetCompletionRecords = completionRecords
+  const assetWorkOrders = workOrders
+    .filter((workOrder) => workOrder.assetId === asset.id)
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    );
+
+  const openWorkOrders = assetWorkOrders.filter(
+    (workOrder) =>
+      workOrder.status !== "Completed" && workOrder.status !== "Cancelled",
+  );
+
+  const completedWorkOrders = assetWorkOrders.filter(
+    (workOrder) => workOrder.status === "Completed",
+  );
+
+  const assetPMRecords = completionRecords
     .filter((record) => record.assetId === asset.id)
     .sort(
       (a, b) =>
         new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
     );
 
-  const assetIdToDelete = asset.id;
-  const assetName = asset.name;
+  const totalLaborHours = assetWorkOrders.reduce(
+    (total, workOrder) =>
+      total +
+      workOrder.laborEntries.reduce(
+        (workOrderTotal, entry) => workOrderTotal + entry.hours,
+        0,
+      ),
+    0,
+  );
+
+  const totalPartsCost = assetWorkOrders.reduce(
+    (total, workOrder) =>
+      total +
+      workOrder.parts.reduce(
+        (workOrderTotal, part) =>
+          workOrderTotal + (part.unitCost ?? 0) * part.quantity,
+        0,
+      ),
+    0,
+  );
 
   function handleDelete() {
     const shouldDelete = window.confirm(
@@ -118,438 +153,502 @@ function AssetDetails() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      <section className="mx-auto max-w-6xl">
+    <main className="mx-auto max-w-7xl">
+      <Link
+        to="/assets"
+        className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
+      >
+        <ArrowLeft size={18} />
+        Back to assets
+      </Link>
+
+      <header className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-blue-700">
+            {asset.assetTag}
+          </p>
+
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">
+            {asset.name}
+          </h1>
+
+          <p className="mt-2 text-slate-600">{asset.category} asset record</p>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <span
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${getStatusClasses(
+              asset.status,
+            )}`}
+          >
+            {asset.status}
+          </span>
+
+          <button
+            type="button"
+            disabled
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-400"
+          >
+            <Pencil size={17} />
+            Edit soon
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+          >
+            <Trash2 size={17} />
+            Delete
+          </button>
+        </div>
+      </header>
+
+      {/* Quick actions */}
+      <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link
-          to="/assets"
-          className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
+          to={`/report-issue?assetId=${asset.id}`}
+          className="flex min-h-24 items-center gap-4 rounded-xl bg-blue-700 p-5 text-white shadow-sm hover:bg-blue-800"
         >
-          <ArrowLeft size={18} />
-          Back to assets
+          <PlusCircle size={25} />
+
+          <div>
+            <p className="font-semibold">Report Issue</p>
+
+            <p className="mt-1 text-sm text-blue-100">Create corrective work</p>
+          </div>
         </Link>
 
-        <header className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <Link
+          to={
+            activePlans[0]
+              ? `/preventive-maintenance/${activePlans[0].id}`
+              : `/preventive-maintenance/new?assetId=${asset.id}`
+          }
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+        >
+          <Wrench size={25} className="text-blue-700" />
+
           <div>
-            <p className="text-sm font-semibold text-blue-700">
-              {asset.assetTag}
+            <p className="font-semibold text-slate-900">
+              {activePlans.length > 0 ? "Start PM" : "Create PM"}
             </p>
 
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">
-              {asset.name}
-            </h1>
-
-            <p className="mt-2 text-slate-600">{asset.category} asset record</p>
+            <p className="mt-1 text-sm text-slate-500">
+              {activePlans.length} active plan
+              {activePlans.length === 1 ? "" : "s"}
+            </p>
           </div>
+        </Link>
 
-          <div className="flex flex-wrap gap-3">
-            <span
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${getStatusClasses(
-                asset.status,
-              )}`}
-            >
-              {asset.status}
-            </span>
+        <a
+          href="#maintenance-history"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+        >
+          <History size={25} className="text-slate-700" />
 
-            <button
-              type="button"
-              disabled
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-400"
-            >
-              <Pencil size={17} />
-              Edit soon
-            </button>
+          <div>
+            <p className="font-semibold text-slate-900">History</p>
 
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
-            >
-              <Trash2 size={17} />
-              Delete
-            </button>
+            <p className="mt-1 text-sm text-slate-500">
+              {completedWorkOrders.length + assetPMRecords.length} maintenance
+              records
+            </p>
           </div>
-        </header>
+        </a>
 
-        <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Link
-            to={`/report-issue?assetId=${asset.id}`}
-            className="inline-flex min-h-24 items-center gap-4 rounded-xl bg-blue-700 p-5 text-white shadow-sm transition hover:bg-blue-800"
-          >
-            <div className="rounded-lg bg-white/15 p-3">
-              <PlusCircle size={24} />
+        <a
+          href="#asset-qr-code"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+        >
+          <QrCode size={25} className="text-slate-700" />
+
+          <div>
+            <p className="font-semibold text-slate-900">QR Label</p>
+
+            <p className="mt-1 text-sm text-slate-500">Print or download</p>
+          </div>
+        </a>
+      </section>
+
+      {/* Asset Health */}
+      <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <ClipboardList size={20} className="text-blue-700" />
+
+          <p className="mt-3 text-sm text-slate-500">Open Work Orders</p>
+
+          <p className="mt-1 text-3xl font-bold text-slate-900">
+            {openWorkOrders.length}
+          </p>
+        </article>
+
+        <article className="rounded-xl border border-green-200 bg-white p-5 shadow-sm">
+          <CheckCircle2 size={20} className="text-green-700" />
+
+          <p className="mt-3 text-sm text-slate-500">Completed Repairs</p>
+
+          <p className="mt-1 text-3xl font-bold text-green-700">
+            {completedWorkOrders.length}
+          </p>
+        </article>
+
+        <article className="rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
+          <Clock3 size={20} className="text-blue-700" />
+
+          <p className="mt-3 text-sm text-slate-500">Labor Hours</p>
+
+          <p className="mt-1 text-3xl font-bold text-blue-700">
+            {totalLaborHours.toFixed(1)}
+          </p>
+        </article>
+
+        <article className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
+          <Wrench size={20} className="text-amber-700" />
+
+          <p className="mt-3 text-sm text-slate-500">Recorded Parts</p>
+
+          <p className="mt-1 text-3xl font-bold text-amber-700">
+            ${totalPartsCost.toFixed(0)}
+          </p>
+        </article>
+      </section>
+
+      {/* Asset info */}
+      <section className="mt-6 grid gap-6 lg:grid-cols-3">
+        <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+          <h2 className="text-lg font-semibold text-slate-900">
+            Asset Overview
+          </h2>
+
+          <dl className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-slate-500">Manufacturer</dt>
+
+              <dd className="mt-1 font-medium text-slate-900">
+                {asset.manufacturer || "Not entered"}
+              </dd>
             </div>
 
             <div>
-              <p className="font-semibold">Report Issue</p>
-              <p className="mt-1 text-sm text-blue-100">
-                Create a request for this asset
-              </p>
-            </div>
-          </Link>
+              <dt className="text-sm text-slate-500">Model</dt>
 
-          <Link
-            to={
-              activePlans[0]
-                ? `/preventive-maintenance/${activePlans[0].id}`
-                : `/preventive-maintenance/new?assetId=${asset.id}`
-            }
-            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-          >
-            <div className="rounded-lg bg-blue-100 p-3 text-blue-700">
-              <Wrench size={24} />
+              <dd className="mt-1 font-medium text-slate-900">
+                {asset.model || "Not entered"}
+              </dd>
             </div>
 
             <div>
-              <p className="font-semibold text-slate-900">
-                {activePlans.length > 0 ? "Start PM" : "Create PM"}
-              </p>
+              <dt className="text-sm text-slate-500">Serial Number</dt>
 
-              <p className="mt-1 text-sm text-slate-500">
-                {activePlans.length > 0
-                  ? `${activePlans.length} active plan${
-                      activePlans.length === 1 ? "" : "s"
-                    }`
-                  : "Add a maintenance plan"}
-              </p>
-            </div>
-          </Link>
-
-          <a
-            href="#maintenance-history"
-            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-          >
-            <div className="rounded-lg bg-slate-100 p-3 text-slate-700">
-              <History size={24} />
+              <dd className="mt-1 font-medium text-slate-900">
+                {asset.serialNumber || "Not entered"}
+              </dd>
             </div>
 
             <div>
-              <p className="font-semibold text-slate-900">View History</p>
+              <dt className="text-sm text-slate-500">Condition</dt>
 
-              <p className="mt-1 text-sm text-slate-500">
-                {assetCompletionRecords.length} PM completion
-                {assetCompletionRecords.length === 1 ? "" : "s"}
-              </p>
+              <dd className="mt-1 font-medium text-slate-900">
+                {asset.condition}
+              </dd>
             </div>
-          </a>
+          </dl>
+        </article>
 
-          <a
-            href="#asset-qr-code"
-            className="inline-flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-          >
-            <div className="rounded-lg bg-slate-100 p-3 text-slate-700">
-              <QrCode size={24} />
+        <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+
+          <div className="mt-5 space-y-4">
+            <div className="flex gap-3">
+              <Building2 size={19} className="text-slate-400" />
+
+              <div>
+                <p className="text-sm text-slate-500">Campus</p>
+
+                <p className="font-medium text-slate-900">{asset.campus}</p>
+              </div>
             </div>
 
-            <div>
-              <p className="font-semibold text-slate-900">Print QR Label</p>
+            <div className="flex gap-3">
+              <Building2 size={19} className="text-slate-400" />
 
-              <p className="mt-1 text-sm text-slate-500">
-                Download or print the asset label
-              </p>
+              <div>
+                <p className="text-sm text-slate-500">Building</p>
+
+                <p className="font-medium text-slate-900">{asset.building}</p>
+              </div>
             </div>
-          </a>
-        </section>
 
-        {asset.status !== "Operational" && (
-          <section className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <AlertTriangle
-              size={21}
-              className="mt-0.5 shrink-0 text-amber-700"
-            />
+            <div className="flex gap-3">
+              <MapPin size={19} className="text-slate-400" />
 
-            <div>
-              <p className="font-semibold text-amber-900">
-                This asset requires attention
-              </p>
+              <div>
+                <p className="text-sm text-slate-500">Room</p>
 
-              <p className="mt-1 text-sm text-amber-800">
-                Current status: {asset.status}. Review open requests and
-                preventive-maintenance needs.
-              </p>
+                <p className="font-medium text-slate-900">
+                  {asset.room || "Not entered"}
+                </p>
+              </div>
             </div>
-          </section>
-        )}
 
-        <section className="mt-8 grid gap-6 lg:grid-cols-3">
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+            <div className="flex gap-3">
+              <Calendar size={19} className="text-slate-400" />
+
+              <div>
+                <p className="text-sm text-slate-500">Installed</p>
+
+                <p className="font-medium text-slate-900">
+                  {formatDate(asset.installDate)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      {/* Open corrective work */}
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Asset overview
+              Open Work Orders
             </h2>
 
-            <dl className="mt-6 grid gap-6 sm:grid-cols-2">
-              <div>
-                <dt className="text-sm text-slate-500">Manufacturer</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {asset.manufacturer || "Not entered"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-slate-500">Model</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {asset.model || "Not entered"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-slate-500">Serial number</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {asset.serialNumber || "Not entered"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm text-slate-500">Condition</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {asset.condition}
-                </dd>
-              </div>
-            </dl>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Location</h2>
-
-            <div className="mt-5 space-y-4">
-              <div className="flex gap-3">
-                <Building2
-                  size={19}
-                  className="mt-0.5 shrink-0 text-slate-400"
-                />
-
-                <div>
-                  <p className="text-sm text-slate-500">Campus</p>
-                  <p className="font-medium text-slate-900">{asset.campus}</p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <Building2
-                  size={19}
-                  className="mt-0.5 shrink-0 text-slate-400"
-                />
-
-                <div>
-                  <p className="text-sm text-slate-500">Building</p>
-                  <p className="font-medium text-slate-900">{asset.building}</p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <MapPin size={19} className="mt-0.5 shrink-0 text-slate-400" />
-
-                <div>
-                  <p className="text-sm text-slate-500">Room or area</p>
-                  <p className="font-medium text-slate-900">
-                    {asset.room || "Not entered"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <Calendar
-                  size={19}
-                  className="mt-0.5 shrink-0 text-slate-400"
-                />
-
-                <div>
-                  <p className="text-sm text-slate-500">Installed</p>
-                  <p className="font-medium text-slate-900">
-                    {formatDate(asset.installDate)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Wrench className="text-blue-700" size={21} />
-
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
-                    Preventive maintenance
-                  </h2>
-
-                  <p className="text-sm text-slate-500">
-                    {activePlans.length} active plan
-                    {activePlans.length === 1 ? "" : "s"}
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                to={`/preventive-maintenance/new?assetId=${asset.id}`}
-                className="text-sm font-medium text-blue-700 hover:text-blue-800"
-              >
-                Add plan
-              </Link>
-            </div>
-
-            {activePlans.length === 0 ? (
-              <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
-                <p className="font-medium text-slate-900">
-                  No PM plans assigned
-                </p>
-
-                <p className="mt-2 text-sm text-slate-500">
-                  Create a recurring plan for inspections or service.
-                </p>
-
-                <Link
-                  to={`/preventive-maintenance/new?assetId=${asset.id}`}
-                  className="mt-4 inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-                >
-                  Create PM Plan
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-5 space-y-3">
-                {activePlans.map((plan) => {
-                  const dateStatus = getPMDateStatus(plan.nextDueDate);
-
-                  return (
-                    <Link
-                      key={plan.id}
-                      to={`/preventive-maintenance/${plan.id}`}
-                      className="block rounded-lg border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-slate-50"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-slate-900">
-                            {plan.title}
-                          </p>
-
-                          <p className="mt-1 text-sm text-slate-500">
-                            {plan.frequency} · Due{" "}
-                            {formatDate(plan.nextDueDate)}
-                          </p>
-                        </div>
-
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${getPMStatusClasses(
-                            dateStatus,
-                          )}`}
-                        >
-                          {dateStatus}
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Notes</h2>
-
-            <p className="mt-4 leading-7 text-slate-600">
-              {asset.notes || "No notes have been entered."}
+            <p className="mt-1 text-sm text-slate-500">
+              Active corrective maintenance.
             </p>
-          </article>
-        </section>
-
-        <section
-          id="maintenance-history"
-          className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
-          <div className="flex items-center gap-3">
-            <ClipboardList className="text-blue-700" size={21} />
-
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">
-                Maintenance history
-              </h2>
-
-              <p className="text-sm text-slate-500">
-                Completed preventive-maintenance records for this asset.
-              </p>
-            </div>
           </div>
 
-          {assetCompletionRecords.length === 0 ? (
-            <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-center">
-              <p className="font-medium text-slate-900">
-                No maintenance history yet
-              </p>
+          <Link
+            to={`/report-issue?assetId=${asset.id}`}
+            className="text-sm font-semibold text-blue-700"
+          >
+            Report issue
+          </Link>
+        </div>
 
-              <p className="mt-2 text-sm text-slate-500">
-                Completed PM records will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {assetCompletionRecords.map((record) => {
-                const plan = assetPlans.find(
-                  (item) => item.id === record.planId,
-                );
+        {openWorkOrders.length === 0 ? (
+          <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-7 text-center">
+            <CheckCircle2 size={30} className="mx-auto text-green-600" />
 
-                return (
-                  <article
-                    key={record.id}
-                    className="rounded-lg border border-slate-200 p-4"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="font-semibold text-slate-900">
-                          {plan?.title || "Preventive maintenance"}
-                        </p>
+            <p className="mt-3 font-semibold text-slate-900">
+              No open work orders
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {openWorkOrders.map((workOrder) => (
+              <Link
+                key={workOrder.id}
+                to={`/work-orders/${workOrder.id}`}
+                className="rounded-lg border border-slate-200 p-4 hover:border-blue-300 hover:bg-slate-50"
+              >
+                <div className="flex justify-between gap-3">
+                  <p className="text-xs font-semibold text-blue-700">
+                    {workOrder.workOrderNumber}
+                  </p>
 
-                        <p className="mt-1 text-sm text-slate-500">
-                          Completed by {record.completedBy}
-                        </p>
-                      </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                    {workOrder.status}
+                  </span>
+                </div>
 
-                      <p className="text-sm font-medium text-slate-600">
-                        {new Date(record.completedAt).toLocaleDateString()}
+                <h3 className="mt-2 font-semibold text-slate-900">
+                  {workOrder.title}
+                </h3>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Assigned: {workOrder.assignedTo || "Unassigned"}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* PM */}
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Preventive Maintenance
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Recurring maintenance plans.
+            </p>
+          </div>
+
+          <Link
+            to={`/preventive-maintenance/new?assetId=${asset.id}`}
+            className="text-sm font-semibold text-blue-700"
+          >
+            Add PM
+          </Link>
+        </div>
+
+        {activePlans.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">No PM plans assigned.</p>
+        ) : (
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {activePlans.map((plan) => {
+              const status = getPMDateStatus(plan.nextDueDate);
+
+              return (
+                <Link
+                  key={plan.id}
+                  to={`/preventive-maintenance/${plan.id}`}
+                  className="rounded-lg border border-slate-200 p-4 hover:border-blue-300"
+                >
+                  <div className="flex justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        {plan.title}
+                      </p>
+
+                      <p className="mt-1 text-sm text-slate-500">
+                        Due {formatDate(plan.nextDueDate)}
                       </p>
                     </div>
 
-                    {record.notes && (
-                      <p className="mt-3 text-sm leading-6 text-slate-700">
-                        {record.notes}
-                      </p>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${getPMStatusClasses(
+                        status,
+                      )}`}
+                    >
+                      {status}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-        <section id="asset-qr-code" className="mt-6 grid gap-6 lg:grid-cols-2">
-          <AssetQRCode
-            assetId={asset.id}
-            assetTag={asset.assetTag}
-            assetName={asset.name}
-          />
+      {/* History */}
+      <section
+        id="maintenance-history"
+        className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <div className="flex items-center gap-3">
+          <History size={21} className="text-blue-700" />
 
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              QR workflow
+              Maintenance History
             </h2>
 
-            <div className="mt-5 space-y-4 text-sm leading-6 text-slate-600">
-              <p>
-                Place the printed QR label directly on or near the equipment.
-              </p>
+            <p className="text-sm text-slate-500">
+              Corrective repairs and preventive maintenance.
+            </p>
+          </div>
+        </div>
 
-              <p>
-                Technicians can scan it with a phone to open the asset, review
-                details, and access preventive-maintenance plans.
-              </p>
+        {completedWorkOrders.length === 0 && assetPMRecords.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">
+            No maintenance history yet.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-4">
+            {completedWorkOrders.map((workOrder) => (
+              <Link
+                key={workOrder.id}
+                to={`/work-orders/${workOrder.id}`}
+                className="block rounded-lg border border-slate-200 p-4 hover:border-blue-300"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
+                      Corrective Maintenance
+                    </p>
 
-              <p>
-                The action cards at the top are designed for quick mobile use
-                after scanning the label.
-              </p>
-            </div>
-          </article>
-        </section>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {workOrder.title}
+                    </p>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                      {workOrder.workOrderNumber} ·{" "}
+                      {workOrder.assignedTo || "Unassigned"}
+                    </p>
+                  </div>
+
+                  <p className="text-sm font-medium text-slate-600">
+                    {formatDate(workOrder.completedAt)}
+                  </p>
+                </div>
+              </Link>
+            ))}
+
+            {assetPMRecords.map((record) => {
+              const plan = assetPlans.find((item) => item.id === record.planId);
+
+              return (
+                <article
+                  key={record.id}
+                  className="rounded-lg border border-slate-200 p-4"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+                        Preventive Maintenance
+                      </p>
+
+                      <p className="mt-1 font-semibold text-slate-900">
+                        {plan?.title || "PM Service"}
+                      </p>
+
+                      <p className="mt-1 text-sm text-slate-500">
+                        Completed by {record.completedBy}
+                      </p>
+                    </div>
+
+                    <p className="text-sm font-medium text-slate-600">
+                      {formatDate(record.completedAt)}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Notes */}
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-slate-900">Asset Notes</h2>
+
+        <p className="mt-4 leading-7 text-slate-600">
+          {asset.notes || "No notes have been entered."}
+        </p>
+      </section>
+
+      {/* QR */}
+      <section id="asset-qr-code" className="mt-6 grid gap-6 lg:grid-cols-2">
+        <AssetQRCode
+          assetId={asset.id}
+          assetTag={asset.assetTag}
+          assetName={asset.name}
+        />
+
+        <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">QR Workflow</h2>
+
+          <div className="mt-5 space-y-4 text-sm leading-6 text-slate-600">
+            <p>Print this QR label and attach it directly to the equipment.</p>
+
+            <p>
+              Technicians can scan it to view active work orders, PM schedules,
+              repair history, and equipment details.
+            </p>
+
+            <p>
+              The same page can be used to report new corrective work from the
+              field.
+            </p>
+          </div>
+        </article>
       </section>
     </main>
   );

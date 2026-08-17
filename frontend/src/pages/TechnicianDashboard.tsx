@@ -1,256 +1,238 @@
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Clock3,
+  Package,
+  Play,
+  UserRoundCheck,
+  Wrench,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { useRequests } from "../hooks/useRequests";
-import type { FacilityRequest, RequestStatus } from "../types/request";
-
-type BoardColumn = {
-  title: string;
-  status: RequestStatus;
-  description: string;
-};
-
-const boardColumns: BoardColumn[] = [
-  {
-    title: "Awaiting Review",
-    status: "Awaiting Review",
-    description: "New requests that need approval.",
-  },
-  {
-    title: "Open",
-    status: "Open",
-    description: "Approved work that has not started.",
-  },
-  {
-    title: "In Progress",
-    status: "In Progress",
-    description: "Work currently being completed.",
-  },
-  {
-    title: "Waiting on Parts",
-    status: "Waiting on Parts",
-    description: "Work paused until parts or materials arrive.",
-  },
-  {
-    title: "Completed",
-    status: "Completed",
-    description: "Finished work orders.",
-  },
-];
-
-const eventSetups = [
-  {
-    id: 1,
-    time: "10:00 AM",
-    title: "Funeral reception setup",
-    location: "Parish Hall",
-  },
-  {
-    id: 2,
-    time: "4:30 PM",
-    title: "Youth ministry meeting",
-    location: "Cafeteria",
-  },
-];
-
-const preventiveMaintenance = [
-  {
-    id: 1,
-    title: "Monthly generator inspection",
-    due: "Due today",
-  },
-  {
-    id: 2,
-    title: "Replace HVAC filters",
-    due: "Due tomorrow",
-  },
-];
+import { useAuth } from "../hooks/useAuth";
+import { usePM } from "../hooks/usePM";
+import { useWorkOrders } from "../hooks/useWorkOrders";
+import { getPMDateStatus } from "../utils/pmDates";
 
 function TechnicianDashboard() {
-  const { requests, updateRequestStatus, assignRequest } = useRequests();
+  const { currentUser } = useAuth();
 
-  const emergencyCount = requests.filter(
-    (request) => request.priority === "Emergency",
-  ).length;
+  const { workOrders, assignWorkOrder, updateWorkOrderStatus } =
+    useWorkOrders();
 
-  const openCount = requests.filter(
-    (request) =>
-      request.status === "Awaiting Review" || request.status === "Open",
-  ).length;
+  const { plans } = usePM();
 
-  const inProgressCount = requests.filter(
-    (request) => request.status === "In Progress",
-  ).length;
+  const technicianName = currentUser
+    ? `${currentUser.firstName} ${currentUser.lastName}`
+    : "Technician";
 
-  const completedCount = requests.filter(
-    (request) => request.status === "Completed",
-  ).length;
-
-  const urgentRequests = requests.filter(
-    (request) =>
-      request.priority === "Emergency" || request.priority === "High",
+  const activeWorkOrders = workOrders.filter(
+    (workOrder) =>
+      workOrder.status !== "Completed" && workOrder.status !== "Cancelled",
   );
 
-  function handleAssignToMe(requestId: number) {
-    assignRequest(requestId, "Aaron");
-  }
+  const assignedToMe = activeWorkOrders.filter(
+    (workOrder) =>
+      workOrder.assignedTo === technicianName ||
+      workOrder.assignedTo === currentUser?.firstName,
+  );
 
-  function handleStatusChange(
-    requestId: number,
-    status: FacilityRequest["status"],
-  ) {
-    updateRequestStatus(requestId, status);
-  }
+  const unassignedWorkOrders = activeWorkOrders.filter(
+    (workOrder) => !workOrder.assignedTo,
+  );
 
-  function getPriorityClasses(priority: FacilityRequest["priority"]) {
-    switch (priority) {
-      case "Emergency":
-        return "bg-red-100 text-red-700";
-      case "High":
-        return "bg-orange-100 text-orange-700";
-      case "Medium":
-        return "bg-amber-100 text-amber-700";
-      case "Low":
-        return "bg-green-100 text-green-700";
+  const emergencyWorkOrders = activeWorkOrders.filter(
+    (workOrder) => workOrder.priority === "Emergency",
+  );
+
+  const highPriorityWorkOrders = activeWorkOrders.filter(
+    (workOrder) => workOrder.priority === "High",
+  );
+
+  const inProgressCount = workOrders.filter(
+    (workOrder) => workOrder.status === "In Progress",
+  ).length;
+
+  const completedCount = workOrders.filter(
+    (workOrder) => workOrder.status === "Completed",
+  ).length;
+
+  const waitingCount = workOrders.filter(
+    (workOrder) => workOrder.status === "Waiting on Parts",
+  ).length;
+
+  const duePMs = plans.filter((plan) => {
+    if (!plan.isActive) {
+      return false;
     }
-  }
+
+    const status = getPMDateStatus(plan.nextDueDate);
+
+    return status === "Due" || status === "Overdue";
+  });
+
+  const attentionWorkOrders = [
+    ...emergencyWorkOrders,
+    ...highPriorityWorkOrders.filter(
+      (highOrder) =>
+        !emergencyWorkOrders.some(
+          (emergencyOrder) => emergencyOrder.id === highOrder.id,
+        ),
+    ),
+  ];
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 lg:p-8">
-      <section className="mx-auto max-w-[1600px]">
+    <main>
+      <section className="mx-auto max-w-7xl">
         <header>
           <p className="text-sm font-semibold text-blue-700">
             Technician Workspace
           </p>
 
           <h1 className="mt-2 text-3xl font-bold text-slate-900">
-            Good morning, Aaron
+            Good evening, {currentUser?.firstName || "Technician"}
           </h1>
 
           <p className="mt-2 text-slate-600">
-            Review new requests, manage active work orders, and track
-            today&apos;s facility needs.
+            Your live maintenance workload across campus.
           </p>
         </header>
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Metrics */}
+        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <article className="rounded-xl border border-red-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">Emergency</p>
+            <AlertTriangle size={21} className="text-red-600" />
 
-            <p className="mt-2 text-3xl font-bold text-red-700">
-              {emergencyCount}
-            </p>
+            <p className="mt-3 text-sm text-slate-500">Emergencies</p>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Require immediate attention
-            </p>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">Open Queue</p>
-
-            <p className="mt-2 text-3xl font-bold text-slate-900">
-              {openCount}
-            </p>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Awaiting review or start
+            <p className="mt-1 text-3xl font-bold text-red-700">
+              {emergencyWorkOrders.length}
             </p>
           </article>
 
           <article className="rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">In Progress</p>
+            <Play size={21} className="text-blue-700" />
 
-            <p className="mt-2 text-3xl font-bold text-blue-700">
+            <p className="mt-3 text-sm text-slate-500">In Progress</p>
+
+            <p className="mt-1 text-3xl font-bold text-blue-700">
               {inProgressCount}
             </p>
+          </article>
 
-            <p className="mt-1 text-sm text-slate-500">Active work orders</p>
+          <article className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
+            <Package size={21} className="text-amber-700" />
+
+            <p className="mt-3 text-sm text-slate-500">Waiting on Parts</p>
+
+            <p className="mt-1 text-3xl font-bold text-amber-700">
+              {waitingCount}
+            </p>
+          </article>
+
+          <article className="rounded-xl border border-violet-200 bg-white p-5 shadow-sm">
+            <CalendarClock size={21} className="text-violet-700" />
+
+            <p className="mt-3 text-sm text-slate-500">PM Due</p>
+
+            <p className="mt-1 text-3xl font-bold text-violet-700">
+              {duePMs.length}
+            </p>
           </article>
 
           <article className="rounded-xl border border-green-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">Completed</p>
+            <CheckCircle2 size={21} className="text-green-700" />
 
-            <p className="mt-2 text-3xl font-bold text-green-700">
+            <p className="mt-3 text-sm text-slate-500">Completed</p>
+
+            <p className="mt-1 text-3xl font-bold text-green-700">
               {completedCount}
             </p>
-
-            <p className="mt-1 text-sm text-slate-500">Finished work orders</p>
           </article>
         </section>
 
+        {/* Needs Attention */}
         <section className="mt-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">
-                Needs Attention
-              </h2>
+          <div>
+            <h2 className="text-xl font-semibold text-slate-900">
+              Needs Attention
+            </h2>
 
-              <p className="mt-1 text-sm text-slate-600">
-                Emergency and high-priority requests across campus.
-              </p>
-            </div>
-
-            <span className="w-fit rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-700">
-              {urgentRequests.length} urgent
-            </span>
+            <p className="mt-1 text-sm text-slate-500">
+              Emergency and high-priority work.
+            </p>
           </div>
 
-          {urgentRequests.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-slate-600 shadow-sm">
-              No urgent requests right now.
+          {attentionWorkOrders.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+              <CheckCircle2 size={32} className="mx-auto text-green-600" />
+
+              <p className="mt-3 font-semibold text-slate-900">
+                Nothing urgent
+              </p>
+
+              <p className="mt-1 text-sm text-slate-500">
+                No emergency or high-priority work orders.
+              </p>
             </div>
           ) : (
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {urgentRequests.map((request) => (
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {attentionWorkOrders.map((workOrder) => (
                 <article
-                  key={request.id}
+                  key={workOrder.id}
                   className="rounded-xl border border-red-200 bg-white p-5 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${getPriorityClasses(
-                        request.priority,
-                      )}`}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        workOrder.priority === "Emergency"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-orange-100 text-orange-700"
+                      }`}
                     >
-                      {request.priority}
+                      {workOrder.priority}
                     </span>
 
-                    <span className="text-xs font-medium text-slate-500">
-                      #{request.id}
+                    <span className="text-xs font-semibold text-slate-400">
+                      {workOrder.workOrderNumber}
                     </span>
                   </div>
 
                   <h3 className="mt-4 text-lg font-semibold text-slate-900">
-                    {request.title}
+                    {workOrder.title}
                   </h3>
 
                   <p className="mt-1 text-sm text-slate-600">
-                    {request.location}
+                    {workOrder.location}
                   </p>
 
                   <p className="mt-3 text-sm text-slate-500">
-                    Assigned to:{" "}
-                    <span className="font-medium text-slate-800">
-                      {request.assignedTo || "Unassigned"}
+                    Assigned:{" "}
+                    <span className="font-medium text-slate-700">
+                      {workOrder.assignedTo || "Unassigned"}
                     </span>
                   </p>
 
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {!request.assignedTo && (
+                    {!workOrder.assignedTo && (
                       <button
                         type="button"
-                        onClick={() => handleAssignToMe(request.id)}
-                        className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                        onClick={() =>
+                          assignWorkOrder(workOrder.id, technicianName)
+                        }
+                        className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"
                       >
+                        <UserRoundCheck size={16} />
                         Assign to Me
                       </button>
                     )}
 
                     <Link
-                      to={`/requests/${request.id}`}
-                      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      to={`/work-orders/${workOrder.id}`}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     >
-                      View Request
+                      View Work Order
                     </Link>
                   </div>
                 </article>
@@ -259,204 +241,193 @@ function TechnicianDashboard() {
           )}
         </section>
 
-        <section className="mt-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">
-                Work Order Board
-              </h2>
+        {/* Main Work Area */}
+        <section className="mt-8 grid gap-6 xl:grid-cols-3">
+          {/* My Work */}
+          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">
+                  Assigned to Me
+                </h2>
 
-              <p className="mt-1 text-sm text-slate-600">
-                Move requests through each stage of the maintenance workflow.
-              </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Your active work orders.
+                </p>
+              </div>
+
+              <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+                {assignedToMe.length}
+              </span>
             </div>
 
-            <span className="w-fit rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-700">
-              {requests.length} total
-            </span>
-          </div>
+            {assignedToMe.length === 0 ? (
+              <div className="mt-5 rounded-lg border border-dashed border-slate-300 p-8 text-center">
+                <Wrench size={30} className="mx-auto text-slate-400" />
 
-          <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
-            {boardColumns.map((column) => {
-              const columnRequests = requests.filter(
-                (request) => request.status === column.status,
-              );
-
-              return (
-                <section
-                  key={column.status}
-                  className="min-w-0 rounded-xl bg-slate-200/70 p-4"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-semibold text-slate-900">
-                      {column.title}
-                    </h3>
-
-                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
-                      {columnRequests.length}
-                    </span>
-                  </div>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {column.description}
-                  </p>
-
-                  <div className="mt-4 space-y-3">
-                    {columnRequests.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-slate-300 bg-white/60 p-4 text-center text-sm text-slate-500">
-                        No requests
-                      </div>
-                    ) : (
-                      columnRequests.map((request) => (
-                        <article
-                          key={request.id}
-                          className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <span className="text-xs font-medium text-slate-500">
-                              #{request.id}
-                            </span>
-
-                            <span
-                              className={`rounded-full px-2 py-1 text-xs font-semibold ${getPriorityClasses(
-                                request.priority,
-                              )}`}
-                            >
-                              {request.priority}
-                            </span>
-                          </div>
-
-                          <Link
-                            to={`/requests/${request.id}`}
-                            className="mt-3 block font-semibold text-slate-900 hover:text-blue-700"
-                          >
-                            {request.title}
-                          </Link>
-
-                          <p className="mt-1 text-sm text-slate-600">
-                            {request.location}
+                <p className="mt-3 font-semibold text-slate-900">
+                  No active assignments
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {assignedToMe.map((workOrder) => (
+                  <article
+                    key={workOrder.id}
+                    className="rounded-lg border border-slate-200 p-4"
+                  >
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+                            {workOrder.workOrderNumber}
                           </p>
 
-                          <div className="mt-3 border-t border-slate-100 pt-3">
-                            <p className="text-xs text-slate-500">
-                              Assigned to
+                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                            {workOrder.status}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-2 font-semibold text-slate-900">
+                          {workOrder.title}
+                        </h3>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                          {workOrder.location}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {workOrder.status !== "In Progress" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateWorkOrderStatus(workOrder.id, "In Progress")
+                            }
+                            className="rounded-lg bg-blue-100 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-200"
+                          >
+                            Start
+                          </button>
+                        )}
+
+                        <Link
+                          to={`/work-orders/${workOrder.id}`}
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Open
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </article>
+
+          <div className="space-y-6">
+            {/* Unassigned */}
+            <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Open Queue
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    Unassigned work.
+                  </p>
+                </div>
+
+                <Clock3 size={20} className="text-slate-400" />
+              </div>
+
+              <div className="mt-4 space-y-4">
+                {unassignedWorkOrders.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No unassigned work orders.
+                  </p>
+                ) : (
+                  unassignedWorkOrders.slice(0, 5).map((workOrder) => (
+                    <div
+                      key={workOrder.id}
+                      className="border-b border-slate-100 pb-4 last:border-0 last:pb-0"
+                    >
+                      <p className="font-medium text-slate-900">
+                        {workOrder.title}
+                      </p>
+
+                      <p className="mt-1 text-sm text-slate-500">
+                        {workOrder.location}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          assignWorkOrder(workOrder.id, technicianName)
+                        }
+                        className="mt-2 text-sm font-semibold text-blue-700 hover:text-blue-800"
+                      >
+                        Assign to Me →
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </article>
+
+            {/* PM */}
+            <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Preventive Maintenance
+              </h2>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Due and overdue PM work.
+              </p>
+
+              <div className="mt-4 space-y-4">
+                {duePMs.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No PMs currently due.
+                  </p>
+                ) : (
+                  duePMs.slice(0, 5).map((plan) => {
+                    const status = getPMDateStatus(plan.nextDueDate);
+
+                    return (
+                      <Link
+                        key={plan.id}
+                        to={`/preventive-maintenance/${plan.id}`}
+                        className="block border-b border-slate-100 pb-4 last:border-0 last:pb-0"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-slate-900">
+                              {plan.title}
                             </p>
 
-                            <p className="text-sm font-medium text-slate-800">
-                              {request.assignedTo || "Unassigned"}
+                            <p className="mt-1 text-sm text-slate-500">
+                              Due {plan.nextDueDate}
                             </p>
                           </div>
 
-                          <div className="mt-4 flex flex-wrap gap-2">
-                            {!request.assignedTo && (
-                              <button
-                                type="button"
-                                onClick={() => handleAssignToMe(request.id)}
-                                className="rounded-md border border-blue-300 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
-                              >
-                                Assign
-                              </button>
-                            )}
-
-                            {request.status !== "Open" && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleStatusChange(request.id, "Open")
-                                }
-                                className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                              >
-                                Open
-                              </button>
-                            )}
-
-                            {request.status !== "In Progress" && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleStatusChange(request.id, "In Progress")
-                                }
-                                className="rounded-md bg-blue-100 px-2.5 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-200"
-                              >
-                                Start
-                              </button>
-                            )}
-
-                            {request.status !== "Waiting on Parts" && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleStatusChange(
-                                    request.id,
-                                    "Waiting on Parts",
-                                  )
-                                }
-                                className="rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-200"
-                              >
-                                Waiting
-                              </button>
-                            )}
-
-                            {request.status !== "Completed" && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleStatusChange(request.id, "Completed")
-                                }
-                                className="rounded-md bg-green-100 px-2.5 py-1.5 text-xs font-medium text-green-800 hover:bg-green-200"
-                              >
-                                Complete
-                              </button>
-                            )}
-                          </div>
-                        </article>
-                      ))
-                    )}
-                  </div>
-                </section>
-              );
-            })}
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              status === "Overdue"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {status}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })
+                )}
+              </div>
+            </article>
           </div>
-        </section>
-
-        <section className="mt-8 grid gap-6 lg:grid-cols-2">
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Today&apos;s Event Setups
-            </h2>
-
-            <div className="mt-4 divide-y divide-slate-100">
-              {eventSetups.map((event) => (
-                <div key={event.id} className="py-4 first:pt-0">
-                  <p className="text-sm font-semibold text-blue-700">
-                    {event.time}
-                  </p>
-
-                  <p className="mt-1 font-medium text-slate-900">
-                    {event.title}
-                  </p>
-
-                  <p className="text-sm text-slate-600">{event.location}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Preventive Maintenance
-            </h2>
-
-            <div className="mt-4 divide-y divide-slate-100">
-              {preventiveMaintenance.map((task) => (
-                <div key={task.id} className="py-4 first:pt-0">
-                  <p className="font-medium text-slate-900">{task.title}</p>
-
-                  <p className="mt-1 text-sm text-slate-600">{task.due}</p>
-                </div>
-              ))}
-            </div>
-          </article>
         </section>
       </section>
     </main>

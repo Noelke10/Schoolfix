@@ -3,6 +3,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   PlusCircle,
+  HardHat,
   Wrench,
   X,
   CalendarClock,
@@ -57,6 +58,12 @@ const navigationItems: NavigationItem[] = [
     label: "Technician Workspace",
     path: "/technician",
     icon: Wrench,
+    allowedRoles: ["Technician", "Facilities Director", "Administrator"],
+  },
+  {
+    label: "Work Orders",
+    path: "/work-orders",
+    icon: HardHat,
     allowedRoles: ["Technician", "Facilities Director", "Administrator"],
   },
   {

@@ -14,13 +14,28 @@ import TechnicianDashboard from "./pages/TechnicianDashboard";
 import AddPMPlan from "./pages/AddPMPlan";
 import PMDetails from "./pages/PMDetails";
 import PreventiveMaintenance from "./pages/PreventiveMaintenance";
+import WorkOrders from "./pages/WorkOrders";
+import WorkOrderDetails from "./pages/WorkOrderDetails";
 
 function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
-
+        <Route
+          path="/work-orders/:workOrderId"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <WorkOrderDetails />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/dashboard"
           element={
@@ -47,7 +62,20 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+        <Route
+          path="/work-orders"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <WorkOrders />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/my-requests"
           element={

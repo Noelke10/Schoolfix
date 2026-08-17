@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -26,22 +26,33 @@ function PMDetails() {
   const plan = planId ? getPlanById(planId) : undefined;
   const asset = plan ? getAssetById(plan.assetId) : undefined;
 
-  const [checklist, setChecklist] = useState<PMChecklistItem[]>([]);
+  const [checklist, setChecklist] = useState<PMChecklistItem[]>(
+    () => plan?.checklist.map((item) => ({ ...item })) ?? [],
+  );
   const [notes, setNotes] = useState("");
-
-  useEffect(() => {
-    if (plan) {
-      setChecklist(plan.checklist.map((item) => ({ ...item })));
-    }
-  }, [plan]);
 
   if (!plan) {
     return (
-      <main>
-        <Link to="/preventive-maintenance">
-          ← Back to preventive maintenance
-        </Link>
-        <h1 className="mt-6 text-2xl font-bold">PM plan not found</h1>
+      <main className="min-h-screen bg-slate-100">
+        <section className="mx-auto max-w-5xl">
+          <Link
+            to="/preventive-maintenance"
+            className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+          >
+            <ArrowLeft size={18} />
+            Back to preventive maintenance
+          </Link>
+
+          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+            <h1 className="text-2xl font-bold text-slate-900">
+              PM plan not found
+            </h1>
+
+            <p className="mt-2 text-slate-600">
+              This preventive-maintenance plan may have been removed.
+            </p>
+          </div>
+        </section>
       </main>
     );
   }
@@ -50,9 +61,12 @@ function PMDetails() {
   const planTitle = plan.title;
   const dateStatus = getPMDateStatus(plan.nextDueDate);
 
-  const records = completionRecords.filter(
-    (record) => record.planId === plan.id,
-  );
+  const records = completionRecords
+    .filter((record) => record.planId === plan.id)
+    .sort(
+      (a, b) =>
+        new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
+    );
 
   const allItemsCompleted =
     checklist.length > 0 && checklist.every((item) => item.completed);
@@ -66,18 +80,25 @@ function PMDetails() {
   }
 
   function handleComplete() {
-    if (!allItemsCompleted) {
+    if (!allItemsCompleted || !plan) {
       return;
     }
 
     completePlan({
-      planId: planIdToUse,
+      planId: plan.id,
       completedBy: currentUser
         ? `${currentUser.firstName} ${currentUser.lastName}`
         : "Unknown User",
       notes,
       checklist,
     });
+
+    setChecklist(
+      plan.checklist.map((item) => ({
+        ...item,
+        completed: false,
+      })),
+    );
 
     setNotes("");
   }
@@ -100,7 +121,7 @@ function PMDetails() {
       <section className="mx-auto max-w-6xl">
         <Link
           to="/preventive-maintenance"
-          className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+          className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
         >
           <ArrowLeft size={18} />
           Back to preventive maintenance
@@ -179,7 +200,7 @@ function PMDetails() {
                 onChange={(event) => setNotes(event.target.value)}
                 rows={4}
                 placeholder="Record readings, repairs, parts used, or follow-up needs..."
-                className="mt-2 w-full resize-none rounded-lg border border-slate-300 px-4 py-3"
+                className="mt-2 w-full resize-none rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </label>
 
@@ -200,18 +221,22 @@ function PMDetails() {
 
               <div className="mt-5 space-y-4">
                 <div className="flex gap-3">
-                  <Calendar className="text-slate-400" size={19} />
+                  <Calendar className="shrink-0 text-slate-400" size={19} />
+
                   <div>
                     <p className="text-sm text-slate-500">Next due</p>
-                    <p className="font-medium">{plan.nextDueDate}</p>
+                    <p className="font-medium text-slate-900">
+                      {plan.nextDueDate}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex gap-3">
-                  <Clock3 className="text-slate-400" size={19} />
+                  <Clock3 className="shrink-0 text-slate-400" size={19} />
+
                   <div>
                     <p className="text-sm text-slate-500">Estimated time</p>
-                    <p className="font-medium">
+                    <p className="font-medium text-slate-900">
                       {plan.estimatedMinutes
                         ? `${plan.estimatedMinutes} minutes`
                         : "Not entered"}
@@ -220,10 +245,11 @@ function PMDetails() {
                 </div>
 
                 <div className="flex gap-3">
-                  <Wrench className="text-slate-400" size={19} />
+                  <Wrench className="shrink-0 text-slate-400" size={19} />
+
                   <div>
                     <p className="text-sm text-slate-500">Assigned to</p>
-                    <p className="font-medium">
+                    <p className="font-medium text-slate-900">
                       {plan.assignedTo || "Unassigned"}
                     </p>
                   </div>

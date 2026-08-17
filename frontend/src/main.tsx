@@ -5,10 +5,11 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 
-import AuthProvider from "./contexts/AuthProvider";
 import { AssetProvider } from "./contexts/AssetProvider";
-import { RequestProvider } from "./contexts/RequestProvider";
+import AuthProvider from "./contexts/AuthProvider";
 import { PMProvider } from "./contexts/PMProvider";
+import { RequestProvider } from "./contexts/RequestProvider";
+import { WorkOrderProvider } from "./contexts/WorkOrderProvider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -17,7 +18,9 @@ createRoot(document.getElementById("root")!).render(
         <RequestProvider>
           <AssetProvider>
             <PMProvider>
-              <App />
+              <WorkOrderProvider>
+                <App />
+              </WorkOrderProvider>
             </PMProvider>
           </AssetProvider>
         </RequestProvider>
