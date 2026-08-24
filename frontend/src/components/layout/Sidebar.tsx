@@ -7,6 +7,7 @@ import {
   Wrench,
   X,
   CalendarClock,
+  MapPinned,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -70,6 +71,12 @@ const navigationItems: NavigationItem[] = [
     label: "Assets",
     path: "/assets",
     icon: Boxes,
+    allowedRoles: ["Technician", "Facilities Director", "Administrator"],
+  },
+  {
+    label: "Locations",
+    path: "/locations",
+    icon: MapPinned,
     allowedRoles: ["Technician", "Facilities Director", "Administrator"],
   },
   {

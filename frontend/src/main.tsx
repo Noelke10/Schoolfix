@@ -7,6 +7,7 @@ import "./index.css";
 
 import { AssetProvider } from "./contexts/AssetProvider";
 import AuthProvider from "./contexts/AuthProvider";
+import { LocationProvider } from "./contexts/LocationProvider";
 import { PMProvider } from "./contexts/PMProvider";
 import { RequestProvider } from "./contexts/RequestProvider";
 import { WorkOrderProvider } from "./contexts/WorkOrderProvider";
@@ -17,11 +18,13 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <RequestProvider>
           <AssetProvider>
-            <PMProvider>
-              <WorkOrderProvider>
-                <App />
-              </WorkOrderProvider>
-            </PMProvider>
+            <LocationProvider>
+              <PMProvider>
+                <WorkOrderProvider>
+                  <App />
+                </WorkOrderProvider>
+              </PMProvider>
+            </LocationProvider>
           </AssetProvider>
         </RequestProvider>
       </AuthProvider>

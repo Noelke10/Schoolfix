@@ -17,6 +17,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import AssetQRCode from "../components/assets/AssetQRCode";
 import { useAssets } from "../hooks/useAssets";
+import { useLocations } from "../hooks/useLocations";
 import { usePM } from "../hooks/usePM";
 import { useWorkOrders } from "../hooks/useWorkOrders";
 import type { AssetStatus } from "../types/asset";
@@ -26,10 +27,13 @@ function getStatusClasses(status: AssetStatus) {
   switch (status) {
     case "Operational":
       return "bg-green-100 text-green-700";
+
     case "Needs Attention":
       return "bg-amber-100 text-amber-700";
+
     case "Out of Service":
       return "bg-red-100 text-red-700";
+
     case "Retired":
       return "bg-slate-200 text-slate-700";
   }
@@ -39,8 +43,10 @@ function getPMStatusClasses(status: "Upcoming" | "Due" | "Overdue") {
   switch (status) {
     case "Upcoming":
       return "bg-blue-100 text-blue-700";
+
     case "Due":
       return "bg-amber-100 text-amber-700";
+
     case "Overdue":
       return "bg-red-100 text-red-700";
   }
@@ -63,6 +69,8 @@ function AssetDetails() {
   const { assetId } = useParams();
 
   const { getAssetById, deleteAsset } = useAssets();
+
+  const { getLocationPath } = useLocations();
 
   const { getPlansByAssetId, completionRecords } = usePM();
 
@@ -90,6 +98,10 @@ function AssetDetails() {
 
   const assetIdToDelete = asset.id;
   const assetName = asset.name;
+
+  const locationPath = asset.locationId
+    ? getLocationPath(asset.locationId)
+    : [];
 
   const assetPlans = getPlansByAssetId(asset.id);
 
@@ -149,6 +161,7 @@ function AssetDetails() {
     }
 
     deleteAsset(assetIdToDelete);
+
     navigate("/assets");
   }
 
@@ -173,6 +186,25 @@ function AssetDetails() {
           </h1>
 
           <p className="mt-2 text-slate-600">{asset.category} asset record</p>
+
+          {locationPath.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              <MapPin size={16} />
+
+              {locationPath.map((location, index) => (
+                <span
+                  key={location.id}
+                  className="inline-flex items-center gap-2"
+                >
+                  <span>{location.name}</span>
+
+                  {index < locationPath.length - 1 && (
+                    <span className="text-slate-300">→</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -204,11 +236,12 @@ function AssetDetails() {
         </div>
       </header>
 
-      {/* Quick actions */}
+      {/* QUICK ACTIONS */}
+
       <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           to={`/report-issue?assetId=${asset.id}`}
-          className="flex min-h-24 items-center gap-4 rounded-xl bg-blue-700 p-5 text-white shadow-sm hover:bg-blue-800"
+          className="flex min-h-24 items-center gap-4 rounded-xl bg-blue-700 p-5 text-white shadow-sm transition hover:bg-blue-800"
         >
           <PlusCircle size={25} />
 
@@ -225,7 +258,7 @@ function AssetDetails() {
               ? `/preventive-maintenance/${activePlans[0].id}`
               : `/preventive-maintenance/new?assetId=${asset.id}`
           }
-          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300"
         >
           <Wrench size={25} className="text-blue-700" />
 
@@ -243,7 +276,7 @@ function AssetDetails() {
 
         <a
           href="#maintenance-history"
-          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300"
         >
           <History size={25} className="text-slate-700" />
 
@@ -259,7 +292,7 @@ function AssetDetails() {
 
         <a
           href="#asset-qr-code"
-          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-300"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300"
         >
           <QrCode size={25} className="text-slate-700" />
 
@@ -271,7 +304,8 @@ function AssetDetails() {
         </a>
       </section>
 
-      {/* Asset Health */}
+      {/* ASSET HEALTH */}
+
       <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <ClipboardList size={20} className="text-blue-700" />
@@ -314,7 +348,8 @@ function AssetDetails() {
         </article>
       </section>
 
-      {/* Asset info */}
+      {/* OVERVIEW + LOCATION */}
+
       <section className="mt-6 grid gap-6 lg:grid-cols-3">
         <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
           <h2 className="text-lg font-semibold text-slate-900">
@@ -357,48 +392,98 @@ function AssetDetails() {
         </article>
 
         <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+          <div className="flex items-center gap-3">
+            <Building2 size={20} className="text-blue-700" />
 
-          <div className="mt-5 space-y-4">
-            <div className="flex gap-3">
-              <Building2 size={19} className="text-slate-400" />
+            <h2 className="text-lg font-semibold text-slate-900">Location</h2>
+          </div>
 
-              <div>
-                <p className="text-sm text-slate-500">Campus</p>
+          {locationPath.length > 0 ? (
+            <div className="mt-5 space-y-4">
+              {locationPath.map((location) => (
+                <div key={location.id} className="flex gap-3">
+                  {location.type === "Campus" ? (
+                    <Building2
+                      size={18}
+                      className="mt-0.5 shrink-0 text-slate-400"
+                    />
+                  ) : (
+                    <MapPin
+                      size={18}
+                      className="mt-0.5 shrink-0 text-slate-400"
+                    />
+                  )}
 
-                <p className="font-medium text-slate-900">{asset.campus}</p>
-              </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      {location.type}
+                    </p>
+
+                    <p className="mt-1 font-medium text-slate-900">
+                      {location.name}
+                    </p>
+                  </div>
+                </div>
+              ))}
+
+              {asset.locationId && (
+                <Link
+                  to="/locations"
+                  className="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800"
+                >
+                  View in Locations →
+                </Link>
+              )}
             </div>
-
-            <div className="flex gap-3">
-              <Building2 size={19} className="text-slate-400" />
-
+          ) : (
+            <div className="mt-5 space-y-4">
               <div>
-                <p className="text-sm text-slate-500">Building</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Campus
+                </p>
 
-                <p className="font-medium text-slate-900">{asset.building}</p>
+                <p className="mt-1 font-medium text-slate-900">
+                  {asset.campus}
+                </p>
               </div>
-            </div>
-
-            <div className="flex gap-3">
-              <MapPin size={19} className="text-slate-400" />
 
               <div>
-                <p className="text-sm text-slate-500">Room</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Building
+                </p>
 
-                <p className="font-medium text-slate-900">
+                <p className="mt-1 font-medium text-slate-900">
+                  {asset.building}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Room / Area
+                </p>
+
+                <p className="mt-1 font-medium text-slate-900">
                   {asset.room || "Not entered"}
                 </p>
               </div>
-            </div>
 
+              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                This older asset has not yet been linked to the new location
+                hierarchy.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
             <div className="flex gap-3">
-              <Calendar size={19} className="text-slate-400" />
+              <Calendar size={18} className="mt-0.5 shrink-0 text-slate-400" />
 
               <div>
-                <p className="text-sm text-slate-500">Installed</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Installed
+                </p>
 
-                <p className="font-medium text-slate-900">
+                <p className="mt-1 font-medium text-slate-900">
                   {formatDate(asset.installDate)}
                 </p>
               </div>
@@ -407,7 +492,8 @@ function AssetDetails() {
         </article>
       </section>
 
-      {/* Open corrective work */}
+      {/* OPEN WORK ORDERS */}
+
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -442,7 +528,7 @@ function AssetDetails() {
               <Link
                 key={workOrder.id}
                 to={`/work-orders/${workOrder.id}`}
-                className="rounded-lg border border-slate-200 p-4 hover:border-blue-300 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-slate-50"
               >
                 <div className="flex justify-between gap-3">
                   <p className="text-xs font-semibold text-blue-700">
@@ -467,7 +553,8 @@ function AssetDetails() {
         )}
       </section>
 
-      {/* PM */}
+      {/* PREVENTIVE MAINTENANCE */}
+
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex items-center justify-between">
           <div>
@@ -499,7 +586,7 @@ function AssetDetails() {
                 <Link
                   key={plan.id}
                   to={`/preventive-maintenance/${plan.id}`}
-                  className="rounded-lg border border-slate-200 p-4 hover:border-blue-300"
+                  className="rounded-lg border border-slate-200 p-4 transition hover:border-blue-300"
                 >
                   <div className="flex justify-between gap-3">
                     <div>
@@ -527,7 +614,8 @@ function AssetDetails() {
         )}
       </section>
 
-      {/* History */}
+      {/* HISTORY */}
+
       <section
         id="maintenance-history"
         className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -556,7 +644,7 @@ function AssetDetails() {
               <Link
                 key={workOrder.id}
                 to={`/work-orders/${workOrder.id}`}
-                className="block rounded-lg border border-slate-200 p-4 hover:border-blue-300"
+                className="block rounded-lg border border-slate-200 p-4 transition hover:border-blue-300"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
                   <div>
@@ -615,7 +703,8 @@ function AssetDetails() {
         )}
       </section>
 
-      {/* Notes */}
+      {/* NOTES */}
+
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900">Asset Notes</h2>
 
@@ -625,6 +714,7 @@ function AssetDetails() {
       </section>
 
       {/* QR */}
+
       <section id="asset-qr-code" className="mt-6 grid gap-6 lg:grid-cols-2">
         <AssetQRCode
           assetId={asset.id}
@@ -640,12 +730,13 @@ function AssetDetails() {
 
             <p>
               Technicians can scan it to view active work orders, PM schedules,
-              repair history, and equipment details.
+              repair history, equipment details, and the asset&apos;s exact
+              campus location.
             </p>
 
             <p>
-              The same page can be used to report new corrective work from the
-              field.
+              The same asset page can be used to report corrective work directly
+              from the field.
             </p>
           </div>
         </article>

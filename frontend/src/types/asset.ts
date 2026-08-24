@@ -22,15 +22,36 @@ export interface Asset {
   assetTag: string;
   name: string;
   category: AssetCategory;
+
   manufacturer?: string;
   model?: string;
   serialNumber?: string;
+
+  /*
+   * New SchoolFix location relationship.
+   *
+   * This points to a FacilityLocation record such as:
+   * Main Campus → School → Room 204
+   */
+  locationId?: string;
+
+  /*
+   * Legacy location fields.
+   *
+   * We are intentionally keeping these for now so existing
+   * assets, requests, work orders, and sample data continue
+   * working while we migrate to locationId.
+   */
   campus: string;
   building: string;
   room?: string;
+
   installDate?: string;
+
   status: AssetStatus;
   condition: AssetCondition;
+
   notes?: string;
+
   createdAt: string;
 }
