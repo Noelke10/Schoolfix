@@ -36,7 +36,7 @@ export interface WorkOrder {
   description: string;
   location: string;
 
-  sourceRequestId?: number;
+  sourceRequestId?: string;
   assetId?: string;
 
   priority: WorkOrderPriority;

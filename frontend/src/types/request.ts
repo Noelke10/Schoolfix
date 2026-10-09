@@ -9,14 +9,23 @@ export type RequestStatus =
 export type RequestPriority = "Low" | "Medium" | "High" | "Emergency";
 
 export interface FacilityRequest {
-  id: number;
+  id: string;
+
   title: string;
+
   description: string;
+
   location: string;
+
   reportedBy: string;
+
   reportedAt: string;
+
   status: RequestStatus;
+
   priority: RequestPriority;
+
   assignedTo?: string;
+
   assetId?: string;
 }

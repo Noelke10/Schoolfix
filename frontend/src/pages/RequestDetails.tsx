@@ -24,7 +24,7 @@ function RequestDetails() {
   const { workOrders, addWorkOrder } = useWorkOrders();
   const { getAssetById } = useAssets();
 
-  const request = requests.find((item) => item.id === Number(requestId));
+  const request = requests.find((item) => item.id === requestId);
 
   if (!request) {
     return (

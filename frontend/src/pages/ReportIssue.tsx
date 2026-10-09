@@ -45,7 +45,7 @@ function ReportIssue() {
     }
 
     const newRequest: FacilityRequest = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       title: linkedAsset ? `${requestType}: ${linkedAsset.name}` : requestType,
       description: description.trim(),
       location: location.trim(),

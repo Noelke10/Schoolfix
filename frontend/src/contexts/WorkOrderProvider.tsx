@@ -61,7 +61,7 @@ export function WorkOrderProvider({ children }: WorkOrderProviderProps) {
   }, [workOrders]);
 
   function syncLinkedRequest(
-    sourceRequestId: number | undefined,
+    sourceRequestId: string | undefined,
     workOrderStatus: WorkOrderStatus,
   ) {
     if (!sourceRequestId) {
