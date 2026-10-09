@@ -1,14 +1,18 @@
 import { createContext } from "react";
+
 import type { FacilityRequest } from "../types/request";
 
 export type RequestContextType = {
   requests: FacilityRequest[];
-  addRequest: (request: FacilityRequest) => void;
+
+  addRequest: (request: FacilityRequest) => Promise<void>;
+
   updateRequestStatus: (
     requestId: string,
     status: FacilityRequest["status"],
-  ) => void;
-  assignRequest: (requestId: string, technician: string) => void;
+  ) => Promise<void>;
+
+  assignRequest: (requestId: string, technician: string) => Promise<void>;
 };
 
 export const RequestContext = createContext<RequestContextType | undefined>(
