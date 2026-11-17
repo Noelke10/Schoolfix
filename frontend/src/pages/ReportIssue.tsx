@@ -8,14 +8,15 @@ import RequestTypeStep, {
 } from "../components/requestWizard/RequestTypeStep";
 
 import { useAssets } from "../hooks/useAssets";
+import { useAuth } from "../hooks/useAuth";
 import { useRequests } from "../hooks/useRequests";
-import type { FacilityRequest } from "../types/request";
 
 function ReportIssue() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const { addRequest } = useRequests();
+  const { currentUser } = useAuth();
   const { getAssetById } = useAssets();
 
   const assetId = searchParams.get("assetId");
@@ -37,28 +38,38 @@ function ReportIssue() {
     setStep(2);
   }
 
-  function submitRequest(event: FormEvent) {
+  async function submitRequest(event: FormEvent) {
     event.preventDefault();
 
     if (!requestType || !location.trim() || !description.trim()) {
       return;
     }
 
-    const newRequest: FacilityRequest = {
-      id: crypto.randomUUID(),
+    const reporterName = currentUser
+      ? `${currentUser.firstName} ${currentUser.lastName}`
+      : "Unknown Reporter";
+
+    const savedRequest = await addRequest({
       title: linkedAsset ? `${requestType}: ${linkedAsset.name}` : requestType,
       description: description.trim(),
       location: location.trim(),
-      reportedBy: "Aaron",
+      reportedBy: reporterName,
       reportedAt: new Date().toLocaleString(),
-      status: "Open",
+      status: "Awaiting Review",
       priority: "Medium",
       assignedTo: "Unassigned",
       assetId: linkedAsset?.id,
-    };
+    });
 
-    addRequest(newRequest);
-    navigate(`/requests/${newRequest.id}`);
+    if (!savedRequest) {
+      window.alert(
+        "Your request could not be submitted. Please try again in a moment.",
+      );
+
+      return;
+    }
+
+    navigate(`/requests/${savedRequest.id}`);
   }
 
   return (

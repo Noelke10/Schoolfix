@@ -5,7 +5,9 @@ import type { FacilityRequest } from "../types/request";
 export type RequestContextType = {
   requests: FacilityRequest[];
 
-  addRequest: (request: FacilityRequest) => Promise<void>;
+  addRequest: (
+    request: Omit<FacilityRequest, "id"> & { id?: string },
+  ) => Promise<FacilityRequest | null>;
 
   updateRequestStatus: (
     requestId: string,

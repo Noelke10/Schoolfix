@@ -64,7 +64,9 @@ export function RequestProvider({ children }: RequestProviderProps) {
     void loadRequests();
   }, []);
 
-  async function addRequest(request: FacilityRequest) {
+  async function addRequest(
+    request: Omit<FacilityRequest, "id"> & { id?: string },
+  ): Promise<FacilityRequest | null> {
     const { data, error } = await supabase
       .from("requests")
       .insert({
@@ -84,12 +86,14 @@ export function RequestProvider({ children }: RequestProviderProps) {
     if (error) {
       console.error("Error creating request:", error);
 
-      return;
+      return null;
     }
 
     const newRequest = mapDatabaseRequest(data as DatabaseRequest);
 
     setRequests((currentRequests) => [newRequest, ...currentRequests]);
+
+    return newRequest;
   }
 
   async function updateRequestStatus(

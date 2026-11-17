@@ -17,6 +17,7 @@ import PreventiveMaintenance from "./pages/PreventiveMaintenance";
 import WorkOrders from "./pages/WorkOrders";
 import WorkOrderDetails from "./pages/WorkOrderDetails";
 import DataImport from "./pages/DataImport";
+import Locations from "./pages/Locations";
 
 function App() {
   return (
@@ -208,16 +209,32 @@ function App() {
               ]}
             >
               <AssetDetails />
-              <Route
-                path="/data-import"
-                element={
-                  <ProtectedRoute
-                    allowedRoles={["Facilities Director", "Administrator"]}
-                  >
-                    <DataImport />
-                  </ProtectedRoute>
-                }
-              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/locations"
+          element={
+            <ProtectedRoute
+              allowedRoles={[
+                "Technician",
+                "Facilities Director",
+                "Administrator",
+              ]}
+            >
+              <Locations />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/data-import"
+          element={
+            <ProtectedRoute
+              allowedRoles={["Facilities Director", "Administrator"]}
+            >
+              <DataImport />
             </ProtectedRoute>
           }
         />
