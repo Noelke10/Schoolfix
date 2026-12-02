@@ -88,7 +88,7 @@ const navigationItems: NavigationItem[] = [
 ];
 
 function Sidebar({ isOpen = false, onClose = () => undefined }: SidebarProps) {
-  const { currentUser } = useAuth();
+  const { currentUser, signOut } = useAuth();
 
   const visibleNavigationItems = currentUser
     ? navigationItems.filter((item) =>
@@ -167,6 +167,17 @@ function Sidebar({ isOpen = false, onClose = () => undefined }: SidebarProps) {
             </p>
 
             <p className="text-xs text-slate-500">{currentUser.role}</p>
+
+            <button
+              type="button"
+              onClick={() => {
+                void signOut();
+                onClose();
+              }}
+              className="mt-3 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50 lg:hidden"
+            >
+              Sign out
+            </button>
           </div>
         )}
       </aside>
